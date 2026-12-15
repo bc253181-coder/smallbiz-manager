@@ -33,11 +33,13 @@ cp .env.example .env
 
 | 变量 | 说明 |
 |---|---|
-| `DOMAIN` | 网站域名，例如 `app.example.com` |
+| `DOMAIN` | 网站域名，例如 `app.example.com`；只在自己电脑上用时填 `http://localhost` |
+| `COOKIE_SECURE` | 公网部署保持 `true`；只用 http 访问（自己电脑、局域网）时设为 `false`，否则无法保持登录 |
 | `MYSQL_ROOT_PASSWORD`、`DB_PASSWORD` | `openssl rand -base64 24` 生成，两个不同 |
 | `JWT_SECRET` | `openssl rand -base64 48` 生成；**更换后所有用户需要重新登录** |
-| `PLATFORM_ADMIN_EMAILS` | 平台管理员邮箱，用它注册账号后即可进入 `/admin` |
-| `SUPPORT_WECHAT_ID` | 人工客服微信号 |
+| `PLATFORM_ADMIN_EMAILS` | 可选，平台管理员邮箱，可进入 `/admin`。注册不验证邮箱：**先用该邮箱注册好账号，再填写并重启**，以免被别人抢先注册 |
+| `SUPPORT_WECHAT_ID` | 可选，人工客服微信号 |
+| `BILLING_ENABLED` | 可选，默认 `false`：全部功能免费。设为 `true` 才启用会员、激活码和付款 |
 
 ```bash
 chmod 600 .env
@@ -46,10 +48,9 @@ docker compose ps            # 等待 backend 显示 healthy（首次约 1–2 �
 docker compose logs -f backend
 ```
 
-打开 `https://你的域名`，用 `PLATFORM_ADMIN_EMAILS` 中的邮箱注册，然后：
-1. 进入「平台后台 → 价格与收款」，确认价格和两个收款码正确（首次启动会自动导入 `assets/payment/` 下的图片）
-2. 在「客服话术」中检查内置话术
-3. 自己注册一个测试店铺，走一遍首月体验付款和审核流程
+打开 `https://你的域名`，注册账号、创建店铺就可以使用。想管理整个网站时，把自己的邮箱填进 `PLATFORM_ADMIN_EMAILS`，执行 `docker compose up -d`，重新登录后右上角菜单会出现「平台后台」。
+
+启用收费（`BILLING_ENABLED=true`）时，还要在「平台后台 → 价格与收款」设置价格和自己的收款码（也可以首次启动前放进 `assets/payment/`）。
 
 ## 4. 发布新版本
 
@@ -105,7 +106,7 @@ docker compose exec -T backend tar xzf - -C /data < backups/files-YYYYMMDD-HHMMS
 - [ ] 备份脚本已加入 crontab，并成功执行过一次
 - [ ] 平台管理员邮箱只包含你自己
 - [ ] 用户协议、隐私政策已按实际运营情况审阅（运营主体、退款规则、服务器所在地）
-- [ ] 正式运营建议把个人收款码换成经营收款码（见 01 文档 4.4）
+- [ ] 启用收费时：建议使用经营收款码（见 01 文档 4.4）
 
 ## 7. 常用命令
 
@@ -120,4 +121,3 @@ docker system df                      # 查看磁盘占用
 ## 8. 本地验证情况
 
 - 已在本机以 `SPRING_PROFILES_ACTIVE=prod` 运行打包后的 JAR，验证：健康检查正常、`/actuator/env` 等未暴露、登录 Cookie 带 `Secure`、经过代理时按 `X-Forwarded-For` 中的真实 IP 限速。
-- 本机未安装 Docker，**Dockerfile 与 docker-compose 尚未实际构建运行过**，首次部署时请按第 3 节检查各容器状态与日志。

@@ -78,12 +78,13 @@ public final class AuthDtos {
             String timezone) {
     }
 
-    /** 登录、注册、刷新、切换商户的统一响应。 */
+    /** 登录、注册、刷新、切换商户的统一响应。billingEnabled：是否启用收费；false 时前端不显示会员、激活码等入口。 */
     public record SessionResponse(
             String accessToken,
             long expiresIn,
             UserView user,
             CurrentTenantView currentTenant,
-            List<TenantSummary> tenants) {
+            List<TenantSummary> tenants,
+            boolean billingEnabled) {
     }
 }

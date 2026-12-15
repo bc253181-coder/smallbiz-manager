@@ -10,6 +10,7 @@ import { FormDialog } from '@/components/ui/form-dialog'
 import { Field, Input, Select } from '@/components/ui/form'
 import { ErrorState, PageHeader } from '@/components/ui/page'
 import { PLAN_LABELS, type Plan } from '@/features/auth/types'
+import { useBillingEnabled } from '@/features/billing/api'
 import { errorMessage, fieldErrors } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { useDebouncedValue } from '@/lib/hooks'
@@ -18,18 +19,19 @@ import { adminApi, type TenantRow } from '../api'
 
 export function AdminOverviewPage() {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['admin', 'stats'], queryFn: adminApi.stats })
+  const billing = useBillingEnabled()
   const tiles = data
     ? [
         { label: '待审核付款', value: data.pendingPayments, to: '/admin/payments', highlight: data.pendingPayments > 0 },
         { label: '店铺总数', value: data.tenantCount, to: '/admin/tenants' },
         { label: '付费店铺', value: data.paidTenantCount, to: '/admin/tenants' },
         { label: '本月新增店铺', value: data.newTenantsThisMonth, to: '/admin/tenants' },
-      ]
+      ].filter((t) => billing || !['待审核付款', '付费店铺'].includes(t.label))
     : []
   return (
     <div>
-      <PageHeader title="概况" description="平台后台只显示店铺的套餐信息和店主联系方式，不查看店铺的经营数据" />
-      <DispenserStockNotice />
+      <PageHeader title="概况" description={billing ? '平台后台只显示店铺的套餐信息和店主联系方式，不查看店铺的经营数据' : '平台后台只显示店铺名称和店主联系方式，不查看店铺的经营数据'} />
+      {billing && <DispenserStockNotice />}
       {isLoading ? (
         <div className="h-28 animate-pulse rounded-xl bg-slate-100" />
       ) : isError ? (
@@ -61,6 +63,7 @@ export function AdminOverviewPage() {
 }
 
 export function AdminTenantsPage() {
+  const billing = useBillingEnabled()
   const [q, setQ] = useState('')
   const query = useDebouncedValue(q.trim())
   const [editing, setEditing] = useState<TenantRow | null>(null)
@@ -72,7 +75,7 @@ export function AdminTenantsPage() {
 
   return (
     <div>
-      <PageHeader title="店铺" description="会员跟着店主账号：设为高级永久会员后，店主名下所有店铺都是高级会员。调整会记录原因" />
+      <PageHeader title="店铺" description={billing ? '会员跟着店主账号：设为高级永久会员后，店主名下所有店铺都是高级会员。调整会记录原因' : '所有店铺都可以使用全部功能'} />
       <Card>
         <CardHeader
           title={data ? `共 ${data.length} 家` : '店铺列表'}
@@ -96,10 +99,10 @@ export function AdminTenantsPage() {
                 <tr>
                   <th className="px-5 py-2">店铺</th>
                   <th className="px-5 py-2">店主</th>
-                  <th className="px-5 py-2">套餐</th>
-                  <th className="px-5 py-2">到期时间</th>
+                  {billing && <th className="px-5 py-2">套餐</th>}
+                  {billing && <th className="px-5 py-2">到期时间</th>}
                   <th className="px-5 py-2">注册时间</th>
-                  <th className="px-5 py-2" />
+                  {billing && <th className="px-5 py-2" />}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -112,16 +115,16 @@ export function AdminTenantsPage() {
                     <td className="px-5 py-2.5">
                       <p className="text-slate-700">{t.ownerName ?? '—'}</p>
                       <p className="text-xs text-slate-500">{t.ownerEmail ?? '—'}</p>
-                      {t.ownerMembership === 'LIFETIME' && <Badge tone="amber" className="mt-1">高级永久会员</Badge>}
+                      {billing && t.ownerMembership === 'LIFETIME' && <Badge tone="amber" className="mt-1">高级永久会员</Badge>}
                     </td>
-                    <td className="px-5 py-2.5">
+                    {billing && <td className="px-5 py-2.5">
                       <Badge tone={t.plan === 'FREE' ? 'slate' : 'green'}>{t.plan !== 'FREE' && !t.planExpiresAt ? '高级永久会员' : PLAN_LABELS[t.plan]}</Badge>
                       {t.rawPlan !== t.plan && <span className="ml-1 text-xs text-slate-400">（{PLAN_LABELS[t.rawPlan]}已过期）</span>}
                       {t.trialUsed && <span className="ml-1 text-xs text-slate-400">已体验</span>}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-2.5 text-slate-600">{formatDateTime(t.planExpiresAt)}</td>
+                    </td>}
+                    {billing && <td className="whitespace-nowrap px-5 py-2.5 text-slate-600">{formatDateTime(t.planExpiresAt)}</td>}
                     <td className="whitespace-nowrap px-5 py-2.5 text-slate-600">{formatDateTime(t.createdAt)}</td>
-                    <td className="space-x-1 whitespace-nowrap px-5 py-2.5 text-right">
+                    {billing && <td className="space-x-1 whitespace-nowrap px-5 py-2.5 text-right">
                       {t.ownerId && (
                         <Button size="sm" variant="secondary" onClick={() => setMembershipFor(t)}>
                           {t.ownerMembership === 'LIFETIME' ? '取消永久会员' : '设为永久会员'}
@@ -130,7 +133,7 @@ export function AdminTenantsPage() {
                       <Button size="sm" variant="ghost" onClick={() => setEditing(t)}>
                         调整套餐
                       </Button>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>

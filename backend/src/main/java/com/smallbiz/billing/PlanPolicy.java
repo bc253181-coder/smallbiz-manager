@@ -6,6 +6,9 @@ import com.smallbiz.tenant.Plan;
 /**
  * 套餐权益：所有限制集中在这里。
  *
+ * <p><b>默认（开源免费版）不收费</b>：{@link #billingEnabled()} 为 false 时，所有店铺都按最高等级使用全部功能，
+ * 不限次数。只有配置了 BILLING_ENABLED=true（见 {@link BillingMode}）才启用下面的会员体系。
+ *
  * <p>会员体系（docs/16-lifetime-membership.md）：
  * <ul>
  * <li>普通会员（FREE）：高级功能是否开放、各项数量上限由平台后台配置（{@link FreeLimits}）；店铺和商品的新建次数按账号累计，
@@ -17,6 +20,17 @@ import com.smallbiz.tenant.Plan;
 public final class PlanPolicy {
 
     private PlanPolicy() {
+    }
+
+    /** 是否启用收费（会员、激活码、付款）。默认关闭 = 全部功能免费。 */
+    private static volatile boolean billingEnabled = false;
+
+    public static boolean billingEnabled() {
+        return billingEnabled;
+    }
+
+    public static void setBillingEnabled(boolean enabled) {
+        billingEnabled = enabled;
     }
 
     /** 普通会员的限制：启动时和后台修改后由 MembershipConfigService 更新。 */
@@ -50,8 +64,16 @@ public final class PlanPolicy {
 
     /** 店主以外的员工名额：专业版 / 永久会员 5 人；普通会员在后台开放高级工具时同样 5 人。 */
     public static int maxStaff(Plan plan) {
+        if (!billingEnabled) {
+            return OPEN_MAX_STAFF;
+        }
         return allows(plan, Feature.STAFF_ACCOUNTS) ? PRO_MAX_STAFF : 0;
     }
+
+    /** 免费版不按套餐限制数量，这里只是防止误操作或滥用的上限。 */
+    public static final int OPEN_MAX_STAFF = 50;
+
+    public static final int OPEN_MAX_WAREHOUSES = 20;
 
     public static final int PRO_MAX_STAFF = 5;
 
@@ -59,6 +81,9 @@ public final class PlanPolicy {
 
     /** 启用的仓库数量上限（含默认仓库）。 */
     public static int maxWarehouses(Plan plan) {
+        if (!billingEnabled) {
+            return OPEN_MAX_WAREHOUSES;
+        }
         return allows(plan, Feature.WAREHOUSES) ? PRO_MAX_WAREHOUSES : 1;
     }
 

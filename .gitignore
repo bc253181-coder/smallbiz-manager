@@ -28,3 +28,7 @@ Thumbs.db
 
 # 生产备份
 deploy/backups/
+
+# 收款码含个人信息，不提交
+assets/payment/*.jpg
+assets/payment/*.png

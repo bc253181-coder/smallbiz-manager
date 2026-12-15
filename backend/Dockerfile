@@ -1,4 +1,4 @@
-# 构建上下文为仓库根目录（需要 assets/payment 中的收款码）
+# 构建上下文为仓库根目录（会带上 assets/payment，免费版为空）
 FROM eclipse-temurin:25-jdk-noble AS build
 WORKDIR /src
 COPY backend/.mvn .mvn

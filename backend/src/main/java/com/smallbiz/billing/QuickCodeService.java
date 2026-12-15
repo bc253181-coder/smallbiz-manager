@@ -38,7 +38,7 @@ public class QuickCodeService {
     }
 
     public boolean enabled() {
-        return password != null;
+        return password != null && PlanPolicy.billingEnabled();
     }
 
     public Dispensed issue(String input, String clientIp) {

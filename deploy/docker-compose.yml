@@ -38,7 +38,11 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?请在 .env 中设置 JWT_SECRET（至少 32 个字符）}
       PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS:-}
-      SUPPORT_WECHAT_ID: ${SUPPORT_WECHAT_ID:-your_wechat_id}
+      SUPPORT_WECHAT_ID: ${SUPPORT_WECHAT_ID:-}
+      # 默认免费版；改为 true 才启用会员、激活码、付款
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      # 只在自己电脑或局域网用 http 访问时设为 false
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AI_SUPPORT_MODEL: ${AI_SUPPORT_MODEL:-claude-haiku-5-5}
       AI_SUPPORT_DAILY_LIMIT: ${AI_SUPPORT_DAILY_LIMIT:-1000}

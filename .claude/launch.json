@@ -4,7 +4,7 @@
     {
       "name": "backend",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "cd /d backend && mvnw.cmd -q spring-boot:run"],
+      "runtimeArgs": ["/c", "cd /d backend && .\\mvnw.cmd -q spring-boot:run"],
       "port": 8080
     },
     {

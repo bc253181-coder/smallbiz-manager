@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
 import { AdminLayout } from '@/features/admin/AdminLayout'
+import { useBillingEnabled } from '@/features/billing/api'
 import { RequireFeature } from '@/features/billing/FeatureGate'
 import { PrivacyPage, TermsPage } from '@/features/legal/LegalPages'
 import { InvitePage } from '@/features/staff/InvitePage'
@@ -85,6 +86,11 @@ function GuestOnly() {
   return <Outlet />
 }
 
+/** 收费相关页面：没有启用收费（默认的免费版）时不存在，回到上一级。 */
+function RequireBilling({ to }: { to: string }) {
+  return useBillingEnabled() ? <Outlet /> : <Navigate to={to} replace />
+}
+
 /** 只有店主能进入的页面。 */
 function RequireOwner() {
   const { session } = useAuth()
@@ -143,11 +149,16 @@ export const router = createBrowserRouter([
         element: <AdminLayout />,
         children: [
           { index: true, element: <AdminOverviewPage /> },
-          { path: 'payments', element: <AdminPaymentsPage /> },
           { path: 'tenants', element: <AdminTenantsPage /> },
-          { path: 'dispenser', element: <AdminDispenserPage /> },
-          { path: 'codes', element: <AdminCodesPage /> },
-          { path: 'config', element: <AdminConfigPage /> },
+          {
+            element: <RequireBilling to="/admin" />,
+            children: [
+              { path: 'payments', element: <AdminPaymentsPage /> },
+              { path: 'dispenser', element: <AdminDispenserPage /> },
+              { path: 'codes', element: <AdminCodesPage /> },
+              { path: 'config', element: <AdminConfigPage /> },
+            ],
+          },
           { path: 'support', element: <AdminSupportPage /> },
         ],
       },
@@ -216,9 +227,14 @@ export const router = createBrowserRouter([
                 ],
               },
               { path: '/settings', element: <SettingsPage /> },
-              { path: '/settings/billing', element: <BillingPage /> },
+              {
+                element: <RequireBilling to="/settings" />,
+                children: [
+                  { path: '/settings/billing', element: <BillingPage /> },
+                  { path: '/settings/billing/pay/:id', element: <PaymentPage /> },
+                ],
+              },
               { element: <RequireOwner />, children: [{ path: '/settings/staff', element: <StaffPage /> }] },
-              { path: '/settings/billing/pay/:id', element: <PaymentPage /> },
           // 模拟支付页面只在开发环境存在（正式构建不包含）
           ...(import.meta.env.DEV ? [{ path: '/pay/mock/:orderNo', element: <MockCheckoutPage /> }] : []),
               { path: '*', element: <NotFoundPage /> },

@@ -265,6 +265,10 @@ function HandoffCard({ handoff, unmatched }: { handoff: Handoff; unmatched: bool
       toast.error(tr('复制失败，请手动输入'))
     }
   }
+  // 部署者没有填写客服微信（SUPPORT_WECHAT_ID）
+  if (!handoff.wechatId) {
+    return <p>{unmatched ? tr('这个问题我还答不好，') : ''}{tr('请直接联系本站管理员。')}</p>
+  }
   return (
     <div>
       <p>{unmatched ? tr('这个问题我还答不好，') : ''}{tr('可以添加客服微信，由人工为你解答：')}</p>

@@ -1,7 +1,5 @@
 import { Link } from 'react-router'
 
-const SUPPORT_WECHAT = 'your_wechat_id'
-
 /** English Terms of Service (same content as the Chinese version; the Chinese version prevails if they differ). */
 export function TermsContentEn() {
   return (
@@ -25,14 +23,11 @@ export function TermsContentEn() {
       </section>
 
       <section>
-        <h2>2. Membership and payment</h2>
+        <h2>2. Cost</h2>
         <ul>
-          <li>The Free membership costs nothing and has feature and usage limits (for example how many stores and products you can create), as shown under “Settings → Membership”. Usage is counted per account; deleting products or stores doesn’t give it back.</li>
-          <li>Lifetime Premium is a one-time purchase; its price and features are as shown on the Membership page. Once activated, all stores you own get Premium forever, with no automatic renewal or charges.</li>
-          <li>To activate, buy an activation code through channels such as Xiaohongshu and redeem it on this website; it takes effect immediately. This website does not take payments directly.</li>
-          <li>Earlier Standard and Pro subscriptions keep working until they expire, after which you become a Free member. Your existing data is always kept and is never deleted or locked because of your membership.</li>
-          <li>If the Service is unavailable for a long time because of us, contact support and we will agree on compensation. For refunds, please contact the shop where you bought the code, or our support.</li>
-          <li>Activation codes can be used only once — do not resell or publish them. We may refuse codes that are voided, stolen or of unknown origin.</li>
+          <li>This site runs SmallBiz Manager, free and open-source software. Every feature is free to use; there are no membership tiers or activation codes.</li>
+          <li>If the operator of this site has turned on paid plans, the prices, benefits and refund rules shown under “Settings → Membership” apply. Your existing data is always kept and is never deleted or locked because of your membership.</li>
+          <li>The software is provided “as is”, without warranty. Its authors do not operate this site and have no access to your data.</li>
         </ul>
       </section>
 
@@ -68,8 +63,7 @@ export function TermsContentEn() {
       <section>
         <h2>7. Contact us</h2>
         <p>
-          Use the help button in the bottom-right corner of the website, or add our support WeChat{' '}
-          <span className="font-mono">{SUPPORT_WECHAT}</span>.
+          Use the help button in the bottom-right corner of the website, or contact the operator of this site directly.
         </p>
       </section>
     </>
@@ -95,10 +89,10 @@ export function PrivacyContentEn() {
             <strong>Business data</strong>: products, stock, customers, suppliers, purchase and sales orders you enter. Customer and supplier contact details are entered by you; we store and process them on your behalf.
           </li>
           <li>
-            <strong>Payment information</strong>: this website doesn't take payments directly; we only record the activation codes you redeem. Screenshots, transaction IDs and messages uploaded for earlier QR-code payments are used only to match those payments. We never collect card numbers or payment passwords.
+            <strong>Payment information</strong>: the free edition takes no payments and collects no payment information. Only if the operator turns on paid plans do we record redeemed activation codes and any payment screenshots, transaction IDs and messages you upload, and only to match payments.
           </li>
           <li>
-            <strong>Support chats</strong>: questions you ask the online assistant are processed by our AI provider, Anthropic, to write an answer from our help documents. Only the text of your question and the last few messages of the chat are sent, never your account information or store business data. AI answers and questions the assistant cannot answer are recorded to improve its answers, without your account or store information; AI answer records are deleted automatically after 90 days.
+            <strong>Support chats</strong>: if the operator has turned on the AI assistant, questions you ask the online assistant are processed by our AI provider, Anthropic, to write an answer from our help documents. Only the text of your question and the last few messages of the chat are sent, never your account information or store business data. AI answers and questions the assistant cannot answer are recorded to improve its answers, without your account or store information; AI answer records are deleted automatically after 90 days.
           </li>
           <li>
             <strong>Technical information</strong>: your IP address, used to prevent password guessing and abuse (for example limiting failed sign-ins).
@@ -116,8 +110,8 @@ export function PrivacyContentEn() {
         <ul>
           <li>Only to provide, maintain and improve the Service, and to handle payments and support requests.</li>
           <li>We do not sell your information or share it with third parties for marketing.</li>
-          <li>The online assistant uses Anthropic's AI service to write answers; only the chat text is sent (see "Support chats" above).</li>
-          <li>Data is stored on cloud servers we rent. We do not disclose your information to anyone else unless required by law.</li>
+          <li>If turned on, the AI assistant uses Anthropic's AI service to write answers; only the chat text is sent (see "Support chats" above).</li>
+          <li>Data is stored on servers used by the operator. We do not disclose your information to anyone else unless required by law.</li>
           <li>Platform administrators can see only store names, plan status and the owner's email and name (to handle payments and support), not stores' business data.</li>
         </ul>
       </section>
@@ -143,8 +137,7 @@ export function PrivacyContentEn() {
       <section>
         <h2>7. Updates and contact</h2>
         <p>
-          We will notify you on the website when this policy changes. If you have questions, use the help button in the bottom-right corner, or add our support WeChat{' '}
-          <span className="font-mono">{SUPPORT_WECHAT}</span>.
+          We will notify you on the website when this policy changes. If you have questions, use the help button in the bottom-right corner, or contact the operator of this site directly.
         </p>
       </section>
     </>

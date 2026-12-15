@@ -104,7 +104,7 @@ public class SupportService {
 
     @Transactional(readOnly = true)
     public List<SupportFaq> quickReplies() {
-        return faqs.findByEnabledTrueOrderBySortOrderAsc().stream().filter(SupportFaq::isQuickReply).toList();
+        return faqs.findVisible().stream().filter(SupportFaq::isQuickReply).toList();
     }
 
     /** 回答问题（不在数据库事务中调用 AI，避免长时间占用连接）。 */
@@ -123,7 +123,7 @@ public class SupportService {
 
         SupportFaq best = null;
         int bestScore = 0;
-        for (SupportFaq f : faqs.findByEnabledTrueOrderBySortOrderAsc()) {
+        for (SupportFaq f : faqs.findVisible()) {
             int score = score(norm, f);
             if (score > bestScore) {
                 best = f;
@@ -192,7 +192,7 @@ public class SupportService {
     /** 直接按话术 id 回答（点击快捷问题时）。 */
     @Transactional(readOnly = true)
     public Answer answer(Long faqId) {
-        SupportFaq f = faqs.findById(faqId).filter(SupportFaq::isEnabled)
+        SupportFaq f = faqs.findById(faqId).filter(x -> x.isEnabled() && SupportFaqRepository.visible(x))
                 .orElseThrow(() -> ApiException.notFound("FAQ_NOT_FOUND", "问题不存在"));
         return Answer.faq(f);
     }

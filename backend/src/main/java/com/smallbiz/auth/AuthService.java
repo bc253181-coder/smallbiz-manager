@@ -233,7 +233,8 @@ public class AuthService {
                     user.isPlatformAdmin());
             expiresIn = tokenService.accessTokenTtlSeconds();
         }
-        return new SessionResponse(accessToken, expiresIn, UserView.of(user), current, summaries);
+        return new SessionResponse(accessToken, expiresIn, UserView.of(user), current, summaries,
+                PlanPolicy.billingEnabled());
     }
 
     /** 配置中的平台管理员邮箱自动获得平台管理员身份；从配置移除后下次登录即取消。 */
