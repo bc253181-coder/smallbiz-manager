@@ -69,6 +69,70 @@ class InventoryConcurrencyTest extends IntegrationTest {
         }
     }
 
+    /**
+     * 多家店同时给<b>已有库存行</b>的商品开单。店铺之间没有共用数据，不应该互相等待，更不应该死锁（500）。
+     * 每单两个商品：第一个商品写完库存后事务还没结束，第二个商品又要写库存。
+     */
+    @Test
+    void manyStoresSellingAtOnceDoNotDeadlock() throws Exception {
+        int stores = 12;
+        int rounds = 10;
+        int initialStock = 100;
+        List<Session> owners = new ArrayList<>();
+        List<long[]> productIds = new ArrayList<>();
+        for (int i = 0; i < stores; i++) {
+            Session s = registerWithTenant("inv-sale" + i, "并发开单店" + i);
+            owners.add(s);
+            long[] ids = new long[2];
+            for (int k = 0; k < ids.length; k++) {
+                MockHttpServletResponse res = send(post("/api/v1/products"), s, """
+                        {"name":"开单商品%d","unit":"件","costPrice":"1","retailPrice":"2","lowStockThreshold":0,"initialStock":%d}
+                        """.formatted(k, initialStock));
+                assertThat(res.getStatus()).isEqualTo(201);
+                ids[k] = ((Number) read(res, "$.id")).longValue();
+            }
+            productIds.add(ids);
+        }
+
+        List<Integer> statuses = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(stores)) {
+            for (int round = 0; round < rounds; round++) {
+                CountDownLatch start = new CountDownLatch(1);
+                List<Future<Integer>> results = new ArrayList<>();
+                for (int i = 0; i < stores; i++) {
+                    Session s = owners.get(i);
+                    long[] ids = productIds.get(i);
+                    results.add(pool.submit(() -> {
+                        start.await();
+                        return send(post("/api/v1/sales-orders"), s, """
+                                {"priceTier":"RETAIL","items":[{"productId":%d,"quantity":1},{"productId":%d,"quantity":2}]}
+                                """.formatted(ids[0], ids[1])).getStatus();
+                    }));
+                }
+                start.countDown();
+                for (Future<Integer> f : results) {
+                    statuses.add(f.get(60, TimeUnit.SECONDS));
+                }
+            }
+        }
+
+        assertThat(statuses).hasSize(stores * rounds).containsOnly(201);
+        for (long[] ids : productIds) {
+            assertStock(ids[0], initialStock - rounds);
+            assertStock(ids[1], initialStock - 2 * rounds);
+        }
+    }
+
+    /** 商品总库存、仓库库存、流水之和三者都等于期望值。 */
+    private void assertStock(long productId, int expected) {
+        assertThat(jdbcTemplate.queryForObject("select stock_qty from products where id = ?", Integer.class, productId))
+                .isEqualTo(expected);
+        assertThat(jdbcTemplate.queryForList("select qty from product_stocks where product_id = ?", Integer.class,
+                productId)).containsExactly(expected);
+        assertThat(jdbcTemplate.queryForObject("select sum(qty_change) from stock_movements where product_id = ?",
+                Integer.class, productId)).isEqualTo(expected);
+    }
+
     @Test
     void concurrentStockOutNeverOversells() throws Exception {
         Session s = registerWithTenant("inv-conc", "并发测试店");

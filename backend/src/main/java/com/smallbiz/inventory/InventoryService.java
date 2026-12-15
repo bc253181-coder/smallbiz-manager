@@ -2,7 +2,6 @@ package com.smallbiz.inventory;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -91,7 +90,7 @@ public class InventoryService {
                     change.unitCost()));
         }
         product.applyStockChange((int) after);
-        writeWarehouseQty(product.getTenantId(), product.getId(), warehouseId, (int) warehouseAfter);
+        writeWarehouseQty(product.getId(), warehouseId, (int) warehouseAfter);
         return movements.save(new StockMovement(product.getId(), warehouseId, change.type(), change.qtyChange(),
                 warehouseBefore, change.unitCost(), change.refType(), change.refId(), trimToNull(change.reason()),
                 change.operatorId()));
@@ -134,30 +133,41 @@ public class InventoryService {
     }
 
     /**
-     * 加锁读取该仓库的最新库存（调用前商品行已加锁，同一商品的仓库库存不会并发修改）。
+     * 加锁读取该仓库的最新库存（调用前商品行已加锁，同一商品的仓库库存不会并发修改）。返回后这一行一定存在且已加锁。
      *
-     * <p>先确保这一行存在再加锁：对<b>不存在</b>的行 SELECT ... FOR UPDATE 会锁住唯一索引的间隙，
-     * 多家店同时新建商品时（新商品的行都落在同一个间隙）会互相等待插入而死锁。
-     * INSERT IGNORE 插入新行只需要插入意向锁（彼此不冲突）；行已存在时什么也不做，之后的 FOR UPDATE 只锁这一行。
+     * <p>行已存在时只锁这一行，<b>不能</b>执行 INSERT IGNORE 或 INSERT ... ON DUPLICATE KEY UPDATE：
+     * 它们会先按自增主键插到表的末尾，发现唯一键重复后再撤销，并在主键末尾留下间隙锁，直到事务结束。
+     * 间隙锁彼此兼容，但会挡住别人的插入；两家店同时开单时各持有一个，下一次插入就互相等待而死锁。
+     *
+     * <p>行不存在时先插入再加锁：对不存在的行 SELECT ... FOR UPDATE 会锁住唯一索引的间隙，
+     * 多家店同时新建商品时同样会死锁；插入新行只需要插入意向锁（彼此不冲突）。
+     * 是否存在用普通 SELECT（不加锁）判断，读到的可能是旧快照，所以插入时仍用 IGNORE 兜底。
      */
     private int lockWarehouseQty(Long productId, Long warehouseId) {
-        em.createNativeQuery("""
-                INSERT IGNORE INTO product_stocks (tenant_id, product_id, warehouse_id, qty, created_at, updated_at)
-                SELECT p.tenant_id, p.id, :w, 0, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6) FROM products p WHERE p.id = :p
-                """).setParameter("p", productId).setParameter("w", warehouseId).executeUpdate();
-        List<?> rows = em.createNativeQuery(
+        boolean exists = !em.createNativeQuery(
+                "SELECT id FROM product_stocks WHERE product_id = :p AND warehouse_id = :w")
+                .setParameter("p", productId).setParameter("w", warehouseId).getResultList().isEmpty();
+        if (!exists) {
+            em.createNativeQuery("""
+                    INSERT IGNORE INTO product_stocks (tenant_id, product_id, warehouse_id, qty, created_at, updated_at)
+                    SELECT p.tenant_id, p.id, :w, 0, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6) FROM products p WHERE p.id = :p
+                    """).setParameter("p", productId).setParameter("w", warehouseId).executeUpdate();
+        }
+        Number qty = (Number) em.createNativeQuery(
                 "SELECT qty FROM product_stocks WHERE product_id = :p AND warehouse_id = :w FOR UPDATE")
-                .setParameter("p", productId).setParameter("w", warehouseId).getResultList();
-        return rows.isEmpty() ? 0 : ((Number) rows.get(0)).intValue();
+                .setParameter("p", productId).setParameter("w", warehouseId).getSingleResult();
+        return qty.intValue();
     }
 
-    private void writeWarehouseQty(Long tenantId, Long productId, Long warehouseId, int qty) {
-        em.createNativeQuery("""
-                INSERT INTO product_stocks (tenant_id, product_id, warehouse_id, qty, created_at, updated_at)
-                VALUES (:t, :p, :w, :q, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
-                ON DUPLICATE KEY UPDATE qty = :q, updated_at = UTC_TIMESTAMP(6)
-                """).setParameter("t", tenantId).setParameter("p", productId).setParameter("w", warehouseId)
-                .setParameter("q", qty).executeUpdate();
+    /** 更新仓库库存。这一行已由 {@link #lockWarehouseQty} 创建并加锁，只需 UPDATE。 */
+    private void writeWarehouseQty(Long productId, Long warehouseId, int qty) {
+        int updated = em.createNativeQuery("""
+                UPDATE product_stocks SET qty = :q, updated_at = UTC_TIMESTAMP(6)
+                WHERE product_id = :p AND warehouse_id = :w
+                """).setParameter("p", productId).setParameter("w", warehouseId).setParameter("q", qty).executeUpdate();
+        if (updated != 1) {
+            throw new IllegalStateException("仓库库存行不存在：商品 " + productId + "，仓库 " + warehouseId);
+        }
     }
 
     /**
