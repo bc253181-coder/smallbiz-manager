@@ -40,7 +40,7 @@ public class SupportPrompt {
 
     /** 当前启用的话术（按 id 排序，保证提示稳定）。 */
     public List<SupportFaq> enabledFaqs() {
-        return faqs.findByEnabledTrueOrderBySortOrderAsc().stream().sorted(Comparator.comparing(SupportFaq::getId))
+        return faqs.findVisible().stream().sorted(Comparator.comparing(SupportFaq::getId))
                 .toList();
     }
 
@@ -61,6 +61,9 @@ public class SupportPrompt {
     }
 
     String priceText() {
+        if (!PlanPolicy.billingEnabled()) {
+            return "- 本系统免费开源，全部功能对所有账号开放，没有收费项目、会员等级和激活码\n";
+        }
         Map<String, StringBuilder> byCurrency = new TreeMap<>();
         for (PlanPrice p : prices.findAllByOrderByCurrencyAscSortOrderAsc()) {
             if (!p.isEnabled()) {

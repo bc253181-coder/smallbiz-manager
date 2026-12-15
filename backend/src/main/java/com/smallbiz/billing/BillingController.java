@@ -86,7 +86,7 @@ public class BillingController {
             features.put(f, PlanPolicy.allows(plan, f));
         }
         var usage = membership.usage(CurrentUser.userId(), tenantId);
-        return new CurrentPlan(plan, plan == Plan.FREE ? null : t.getPlanExpiresAt(), t.isTrialUsed(),
+        return new CurrentPlan(plan, plan == Plan.FREE || !PlanPolicy.billingEnabled() ? null : t.getPlanExpiresAt(), t.isTrialUsed(),
                 products.count(), usage.productsMax(), features, planService.upgradeBonusDays(t, Plan.PRO, now),
                 t.isLifetime(), usage);
     }

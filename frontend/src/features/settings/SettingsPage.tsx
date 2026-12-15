@@ -15,7 +15,7 @@ import { Field, Input, Select } from '@/components/ui/form'
 import { authApi, tenantApi } from '@/features/auth/api'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { BUSINESS_TYPE_LABELS, ROLE_LABELS, type BusinessType } from '@/features/auth/types'
-import { membershipLabel, useFeature, usePlan } from '@/features/billing/api'
+import { membershipLabel, useBillingEnabled, useFeature, usePlan } from '@/features/billing/api'
 import { useWarehouses } from '@/features/warehouse/api'
 import { useCanManage } from '@/lib/hooks'
 import { applySession, errorMessage, fieldErrors } from '@/lib/api'
@@ -37,13 +37,14 @@ const TIMEZONES = [
 const phonePattern = /^[0-9+\- ]*$/
 
 export function SettingsPage() {
+  const billingEnabled = useBillingEnabled()
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">{tr('设置')}</h1>
         <p className="mt-1 text-sm text-slate-500">{tr('管理店铺资料和个人账号')}</p>
       </div>
-      <PlanLink />
+      {billingEnabled && <PlanLink />}
       <MembershipLink />
       <WarehouseLink />
       <InstallApp />

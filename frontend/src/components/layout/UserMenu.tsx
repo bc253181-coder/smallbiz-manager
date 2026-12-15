@@ -37,7 +37,7 @@ export function UserMenu() {
             <Settings className="size-4" aria-hidden />
             {tr('账号与店铺设置')}
           </DropdownMenu.Item>
-          {session.currentTenant && (
+          {session.billingEnabled && session.currentTenant && (
             <DropdownMenu.Item className={itemClass} onSelect={() => navigate('/settings/billing')}>
               <CreditCard className="size-4" aria-hidden />
               {tr('套餐与续费')}

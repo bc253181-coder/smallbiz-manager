@@ -2,6 +2,7 @@ package com.smallbiz.tenant;
 
 import java.time.Instant;
 
+import com.smallbiz.billing.PlanPolicy;
 import com.smallbiz.common.BaseEntity;
 
 import jakarta.persistence.Column;
@@ -69,8 +70,12 @@ public class Tenant extends BaseEntity {
     /**
      * 当前实际生效的套餐：付费套餐过期后视为免费版（数据保留）。
      * 付费套餐且没有到期时间 = 店主是高级永久会员（永久有效）。
+     * 没有启用收费时（默认），所有店铺都拥有全部功能。
      */
     public Plan effectivePlan(Instant now) {
+        if (!PlanPolicy.billingEnabled()) {
+            return Plan.PRO;
+        }
         if (plan == Plan.FREE) {
             return Plan.FREE;
         }

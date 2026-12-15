@@ -5,13 +5,14 @@ import { PageLoading } from '@/components/layout/PageLoading'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/utils'
 
-const TABS = [
+/** billing：只在启用收费时显示 */
+const TABS: { to: string; label: string; end?: boolean; billing?: boolean }[] = [
   { to: '/admin', label: '概况', end: true },
-  { to: '/admin/payments', label: '付款审核' },
+  { to: '/admin/payments', label: '付款审核', billing: true },
   { to: '/admin/tenants', label: '店铺' },
-  { to: '/admin/dispenser', label: '发码台' },
-  { to: '/admin/codes', label: '激活码' },
-  { to: '/admin/config', label: '价格与收款' },
+  { to: '/admin/dispenser', label: '发码台', billing: true },
+  { to: '/admin/codes', label: '激活码', billing: true },
+  { to: '/admin/config', label: '价格与收款', billing: true },
   { to: '/admin/support', label: '客服话术' },
 ]
 
@@ -33,7 +34,7 @@ export function AdminLayout() {
           </Link>
         </div>
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-2 sm:px-4 lg:px-6" aria-label="后台导航">
-          {TABS.map((t) => (
+          {TABS.filter((t) => !t.billing || session.billingEnabled).map((t) => (
             <NavLink
               key={t.to}
               to={t.to}

@@ -38,6 +38,8 @@ export interface SessionResponse {
   user: UserView
   currentTenant: CurrentTenant | null
   tenants: TenantSummary[]
+  /** 是否启用收费；false（默认的免费版）时不显示会员、激活码、付款入口 */
+  billingEnabled: boolean
 }
 
 export interface TenantView {

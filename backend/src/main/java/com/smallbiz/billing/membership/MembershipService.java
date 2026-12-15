@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.smallbiz.auth.User;
 import com.smallbiz.billing.PlanChangeLog;
 import com.smallbiz.billing.PlanChangeLogRepository;
+import com.smallbiz.billing.PlanPolicy;
 import com.smallbiz.common.ApiException;
 import com.smallbiz.tenant.MemberRole;
 import com.smallbiz.tenant.Plan;
@@ -63,7 +64,7 @@ public class MembershipService {
     /** 新开店铺前调用：普通会员按账号累计，达到上限拒绝。 */
     @Transactional(propagation = Propagation.MANDATORY)
     public void chargeStore(Long userId) {
-        if (user(userId).isLifetime()) {
+        if (!PlanPolicy.billingEnabled() || user(userId).isLifetime()) {
             return;
         }
         AccountUsage a = lockUsage(userId);
@@ -122,7 +123,8 @@ public class MembershipService {
         int products = owner == null ? 0 : usage.findById(owner).map(AccountUsage::getProductsCreated).orElse(0);
         boolean storeFree = tenantId == null ? !u.isLifetime()
                 : tenants.findById(tenantId).map(t -> t.effectivePlan(Instant.now()) == Plan.FREE).orElse(true);
-        return new Usage(u.getMembership(), u.getLifetimeSince(), stores, u.isLifetime() ? null : l.maxStores(), products,
+        return new Usage(u.getMembership(), u.getLifetimeSince(), stores,
+                !PlanPolicy.billingEnabled() || u.isLifetime() ? null : l.maxStores(), products,
                 storeFree ? l.maxProducts() : null, storeFree ? l.reportDays() : null, l);
     }
 

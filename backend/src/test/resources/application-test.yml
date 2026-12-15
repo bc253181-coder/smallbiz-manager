@@ -15,7 +15,10 @@ smallbiz:
   platform:
     admin-emails: admin@platform.test
     support-wechat-id: TEST_WECHAT
-    payment-assets-dir: ../assets/payment
+    payment-assets-dir: ./src/test/resources/payment
+  # 现有测试覆盖收费模式；默认的免费版由 OpenEditionApiTest 覆盖
+  billing:
+    enabled: true
   payment:
     mock-enabled: true
   # 定时任务（对账）在测试里直接调用

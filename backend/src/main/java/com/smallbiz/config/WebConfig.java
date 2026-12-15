@@ -9,6 +9,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 
+import com.smallbiz.billing.BillingMode;
 import com.smallbiz.billing.PlanGuard;
 import com.smallbiz.catalog.ImageStorage;
 import com.smallbiz.staff.MemberGuard;
@@ -21,7 +22,11 @@ public class WebConfig implements WebMvcConfigurer {
 
     private final MemberGuard memberGuard;
 
-    public WebConfig(ImageStorage imageStorage, PlanGuard planGuard, MemberGuard memberGuard) {
+    private final BillingMode billingMode;
+
+    public WebConfig(ImageStorage imageStorage, PlanGuard planGuard, MemberGuard memberGuard,
+            BillingMode billingMode) {
+        this.billingMode = billingMode;
         this.imageStorage = imageStorage;
         this.planGuard = planGuard;
         this.memberGuard = memberGuard;
@@ -34,6 +39,9 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/api/v1/auth/**", "/api/v1/tenants", "/api/v1/tenants/*/switch",
                         "/api/v1/tenants/*/leave", "/api/v1/invitations/preview", "/api/v1/invitations/accept",
                         "/api/v1/support/**");
+        // 免费版：关闭兑换、付款、发码等写操作
+        registry.addInterceptor(billingMode).addPathPatterns("/api/v1/billing/**", "/api/v1/payments/**",
+                "/api/v1/quick-code", "/api/v1/admin/code-dispenser/**");
         registry.addInterceptor(planGuard).addPathPatterns("/api/**");
     }
 

@@ -22,6 +22,9 @@ public class TenantService {
     /** 防止滥用：每个用户最多创建的店铺数。 */
     static final int MAX_OWNED_TENANTS = 5;
 
+    /** 免费版：只防滥用，不按套餐限制。 */
+    private static final int OPEN_MAX_OWNED_TENANTS = 50;
+
     private final TenantRepository tenants;
     private final TenantMemberRepository members;
     private final UserRepository users;
@@ -48,8 +51,9 @@ public class TenantService {
                 .orElseThrow(() -> ApiException.unauthorized("UNAUTHENTICATED", "请重新登录"));
         long owned = members.findByUserIdAndStatusOrderByIdAsc(userId, TenantMember.Status.ACTIVE).stream()
                 .filter(m -> m.getRole() == MemberRole.OWNER).count();
-        if (owned >= MAX_OWNED_TENANTS) {
-            throw ApiException.conflict("TENANT_LIMIT_REACHED", "每个账号最多创建 " + MAX_OWNED_TENANTS + " 个店铺");
+        int max = com.smallbiz.billing.PlanPolicy.billingEnabled() ? MAX_OWNED_TENANTS : OPEN_MAX_OWNED_TENANTS;
+        if (owned >= max) {
+            throw ApiException.conflict("TENANT_LIMIT_REACHED", "每个账号最多创建 " + max + " 个店铺");
         }
         // 普通会员：新开店铺次数按账号累计（关闭店铺不返还）
         membership.chargeStore(userId);

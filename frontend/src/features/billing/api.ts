@@ -224,6 +224,11 @@ export async function fetchImageBlob(path: string): Promise<string> {
   return URL.createObjectURL(res.data)
 }
 
+/** 是否启用收费（服务器 BILLING_ENABLED）。免费版为 false：隐藏会员、激活码、付款相关入口。 */
+export function useBillingEnabled(): boolean {
+  return useAuth().session?.billingEnabled ?? false
+}
+
 /** 当前店铺的有效套餐（以服务器为准，套餐到期会自动回到免费版）。 */
 export function usePlan() {
   const { session } = useAuth()
