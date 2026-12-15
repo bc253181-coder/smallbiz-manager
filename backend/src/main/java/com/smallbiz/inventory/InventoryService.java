@@ -2,7 +2,9 @@ package com.smallbiz.inventory;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Collection;
 import java.util.Map;
+import java.util.TreeSet;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,7 @@ import jakarta.persistence.EntityManager;
  * 不指定仓库时使用店铺的默认仓库。
  *
  * <p>多个商品一起变动时（例如一张订单），调用方应按商品 id 升序调用，避免死锁。
+ * 保存带商品明细的单据（销售单、调拨单、采购单）之前，必须先调用 {@link #lockProducts}。
  */
 @Service
 public class InventoryService {
@@ -60,6 +63,23 @@ public class InventoryService {
         this.movements = movements;
         this.tenants = tenants;
         this.em = em;
+    }
+
+    /**
+     * 按 id 升序锁住这些商品，直到事务结束。在<b>保存单据明细之前</b>调用。
+     *
+     * <p>插入明细时，外键检查会给商品行加共享锁。两张单可以同时持有同一商品的共享锁，
+     * 随后扣库存都要排他锁，就会互相等待而死锁；明细顺序不同的单之间也一样。先按固定顺序拿到排他锁就不会。
+     *
+     * <p>逐个加锁而不用 IN：IN 查询可能走全表扫描，把无关的商品也锁住。
+     * 这里只加锁，不检查商品是否存在、是否属于当前店铺，由调用方负责。
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockProducts(Collection<Long> productIds) {
+        for (Long id : new TreeSet<>(productIds)) {
+            em.createNativeQuery("SELECT id FROM products WHERE id = :id FOR UPDATE")
+                    .setParameter("id", id).getResultList();
+        }
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

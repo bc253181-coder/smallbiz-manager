@@ -187,6 +187,7 @@ public class SalesService {
         order.setWarehouseId(warehouseId);
         order.setItems(items, discount);
         applyPaidAtSale(order, req.paidAmount(), customer, tenantId);
+        inventory.lockProducts(items.stream().map(SalesOrderItem::getProductId).toList());
         order = orders.saveAndFlush(order);
 
         for (SalesOrderItem item : sortedByProduct(order)) {
