@@ -127,6 +127,7 @@ public class PurchaseService {
         order.setExpectedDate(req.expectedDate());
         order.setNotes(Strings.blankToNull(req.notes()));
         order.replaceItems(items);
+        inventory.lockProducts(items.stream().map(PurchaseOrderItem::getProductId).toList());
         if (req.submit()) {
             order.submit(now);
         }
@@ -143,10 +144,13 @@ public class PurchaseService {
             throw ApiException.conflict("CONCURRENT_MODIFICATION", "采购单已被其他人修改，请刷新后重试");
         }
         Supplier supplier = suppliers.load(req.supplierId());
+        List<PurchaseOrderItem> items = buildItems(req.items());
+        // 在修改 order 之前加锁：原生查询会先把已有的修改（包括新明细）写入数据库
+        inventory.lockProducts(items.stream().map(PurchaseOrderItem::getProductId).toList());
         order.setSupplier(supplier.getId(), supplier.getName());
         order.setExpectedDate(req.expectedDate());
         order.setNotes(Strings.blankToNull(req.notes()));
-        order.replaceItems(buildItems(req.items()));
+        order.replaceItems(items);
         if (req.submit() && order.getStatus() == PurchaseStatus.DRAFT) {
             order.submit(Instant.now());
         }

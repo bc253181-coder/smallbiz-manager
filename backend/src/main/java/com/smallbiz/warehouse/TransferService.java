@@ -74,6 +74,7 @@ public class TransferService {
         StockTransfer t = new StockTransfer(sequences.documentNo(tenantId, "TF"), from.getId(), to.getId(),
                 Strings.blankToNull(req.notes()), userId);
         t.setItems(items);
+        inventory.lockProducts(seen);
         t = transfers.saveAndFlush(t);
         String reason = "调拨 " + t.getTransferNo() + "：" + from.getName() + " → " + to.getName();
         for (StockTransferItem i : t.getItems().stream().sorted(Comparator.comparing(StockTransferItem::getProductId)).toList()) {

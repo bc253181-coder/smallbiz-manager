@@ -293,7 +293,9 @@ class WarehouseApiTest extends IntegrationTest {
         start.countDown();
         int ok = 0;
         for (Future<Integer> f : results) {
-            if (f.get(30, TimeUnit.SECONDS) == 201) {
+            int status = f.get(30, TimeUnit.SECONDS);
+            assertThat(status).as("只能成功或库存不足，不能是死锁造成的 500").isIn(201, 409);
+            if (status == 201) {
                 ok++;
             }
         }
@@ -302,6 +304,64 @@ class WarehouseApiTest extends IntegrationTest {
         assertThat(ok).isLessThan(4);
         assertThat(qty(p, main)).isGreaterThanOrEqualTo(0);
         assertThat(qty(p, main) + qty(p, store)).isEqualTo(total(p));
+        assertInvariants(s);
+    }
+
+    /**
+     * 同一家店同时开单、调拨、建采购单，用的是同样两个商品。保存明细时外键会给商品行加共享锁，
+     * 以前随后扣库存再要排他锁，两张单互相等待而死锁（500）。库存充足，所以每个请求都必须成功。
+     */
+    @Test
+    void salesTransfersAndPurchasesOfSameProductsDoNotDeadlock() throws Exception {
+        int rounds = 15;
+        int perKind = 3;
+        Session s = registerWithProTenant("wh-dl", "同商品并发店");
+        long main = defaultWarehouse(s);
+        long store = warehouse(s, "门店");
+        long a = product(s, "WH-D1", 1000);
+        long b = product(s, "WH-D2", 1000);
+        MockHttpServletResponse sup = send(post("/api/v1/suppliers"), s, "{\"name\":\"并发供应商\"}");
+        assertThat(sup.getStatus()).as(sup.getContentAsString()).isEqualTo(201);
+        long supplier = ((Number) read(sup, "$.id")).longValue();
+        // 明细故意用和商品 id 相反的顺序
+        String saleBody = """
+                {"priceTier":"RETAIL","warehouseId":%d,"items":[{"productId":%d,"quantity":1},{"productId":%d,"quantity":1}]}
+                """.formatted(main, b, a);
+        String purchaseBody = """
+                {"supplierId":%d,"submit":true,"items":[{"productId":%d,"quantity":1,"unitCost":"5"},{"productId":%d,"quantity":1,"unitCost":"5"}]}
+                """.formatted(supplier, b, a);
+
+        List<Integer> statuses = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(perKind * 3)) {
+            for (int round = 0; round < rounds; round++) {
+                CountDownLatch start = new CountDownLatch(1);
+                List<Future<Integer>> results = new ArrayList<>();
+                for (int i = 0; i < perKind; i++) {
+                    results.add(pool.submit(() -> {
+                        start.await();
+                        return send(post("/api/v1/sales-orders"), s, saleBody).getStatus();
+                    }));
+                    results.add(pool.submit(() -> {
+                        start.await();
+                        return transfer(s, main, store, item(b, 1) + "," + item(a, 1)).getStatus();
+                    }));
+                    results.add(pool.submit(() -> {
+                        start.await();
+                        return send(post("/api/v1/purchase-orders"), s, purchaseBody).getStatus();
+                    }));
+                }
+                start.countDown();
+                for (Future<Integer> f : results) {
+                    statuses.add(f.get(60, TimeUnit.SECONDS));
+                }
+            }
+        }
+
+        assertThat(statuses).hasSize(rounds * perKind * 3).containsOnly(201);
+        for (long p : new long[] {a, b}) {
+            assertThat(total(p)).isEqualTo(1000 - rounds * perKind);
+            assertThat(qty(p, store)).isEqualTo(rounds * perKind);
+        }
         assertInvariants(s);
     }
 
