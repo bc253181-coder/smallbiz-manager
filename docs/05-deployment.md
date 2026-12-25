@@ -37,7 +37,7 @@ cp .env.example .env
 | `COOKIE_SECURE` | 公网部署保持 `true`；只用 http 访问（自己电脑、局域网）时设为 `false`，否则无法保持登录 |
 | `MYSQL_ROOT_PASSWORD`、`DB_PASSWORD` | `openssl rand -base64 24` 生成，两个不同 |
 | `JWT_SECRET` | `openssl rand -base64 48` 生成；**更换后所有用户需要重新登录** |
-| `PLATFORM_ADMIN_EMAILS` | 可选，平台管理员邮箱，可进入 `/admin`。注册不验证邮箱：**先用该邮箱注册好账号，再填写并重启**，以免被别人抢先注册 |
+| `PLATFORM_ADMIN_EMAILS` | 可选，平台管理员邮箱，可进入 `/admin`。这里填的邮箱不能直接注册：**先用该邮箱注册好账号，再填写并重启** |
 | `SUPPORT_WECHAT_ID` | 可选，人工客服微信号 |
 | `BILLING_ENABLED` | 可选，默认 `false`：全部功能免费。设为 `true` 才启用会员、激活码和付款 |
 

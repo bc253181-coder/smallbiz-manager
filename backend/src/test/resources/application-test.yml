@@ -13,7 +13,9 @@ smallbiz:
     upload-dir: ./target/test-uploads
     private-dir: ./target/test-private
   platform:
-    admin-emails: admin@platform.test
+    admin-emails: admin@platform.test, reserved@platform.test
+    # 只给测试用：让测试能直接注册管理员账号
+    allow-admin-signup: true
     support-wechat-id: TEST_WECHAT
     payment-assets-dir: ./src/test/resources/payment
   # 现有测试覆盖收费模式；默认的免费版由 OpenEditionApiTest 覆盖

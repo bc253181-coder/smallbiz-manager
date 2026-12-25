@@ -69,6 +69,10 @@ public class AuthService {
         if (users.existsByEmail(email)) {
             throw ApiException.conflict("EMAIL_EXISTS", "该邮箱已注册，请直接登录");
         }
+        // 注册不验证邮箱，管理员邮箱若能公开注册，谁先注册谁就是管理员
+        if (platform.isAdminEmail(email) && !platform.allowAdminSignup()) {
+            throw ApiException.forbidden("ADMIN_EMAIL_RESERVED", "该邮箱是管理员邮箱，不能直接注册。请先从管理员配置中移除，注册后再填回");
+        }
         User user = users.save(new User(email, passwordEncoder.encode(req.password()), req.displayName().trim()));
         // 普通会员的用量行在注册时建好（之后计数直接锁这一行）
         accountUsage.save(new com.smallbiz.billing.membership.AccountUsage(user.getId()));

@@ -1279,6 +1279,7 @@
   "ERR:DEFAULT_WAREHOUSE": "The default warehouse can't be deactivated",
   "ERR:DISCOUNT_TOO_LARGE": "The discount can't exceed the items total",
   "ERR:DUPLICATE_PRODUCT": "The same product can't be added twice — combine the quantities",
+  "ERR:ADMIN_EMAIL_RESERVED": "This is an administrator email and cannot be registered directly. Remove it from the admin configuration, register, then add it back",
   "ERR:EMAIL_EXISTS": "This email is already registered — please sign in",
   "ERR:EMPTY_MESSAGE": "Please enter a message",
   "ERR:EXPORT_TOO_LARGE": "Too many rows to export — narrow the date range or filters",
